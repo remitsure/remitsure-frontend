@@ -8,11 +8,11 @@ Pick a school, landlord or hospital from the payee directory, lock the payment w
 
 ## Repos
 
-| Repo                                          | What it is                                        |
-| --------------------------------------------- | ------------------------------------------------- |
-| [remitsure-contracts](../remitsure-contracts) | Soroban contract that locks, releases and refunds |
-| [remitsure-backend](../remitsure-backend)     | API, event indexer, payee directory               |
-| **remitsure-frontend** (this repo)            | Next.js app with Stellar wallet                   |
+| Repo                                                                    | What it is                                        |
+| ----------------------------------------------------------------------- | ------------------------------------------------- |
+| [remitsure-contracts](https://github.com/remitsure/remitsure-contracts) | Soroban contract that locks, releases and refunds |
+| [remitsure-backend](https://github.com/remitsure/remitsure-backend)     | API, event indexer, payee directory               |
+| **remitsure-frontend** (this repo)                                      | Next.js app with Stellar wallet                   |
 
 ## Pages
 
@@ -53,6 +53,15 @@ You need two Freighter accounts on Testnet, both funded with friendbot.
 3. **Account A** opens the receipt and claims it. Or wait 10 minutes and let Account B take a refund.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how reads and writes flow.
+
+## Docs
+
+| Doc                                  | What it covers                                             |
+| ------------------------------------ | ---------------------------------------------------------- |
+| [Architecture](docs/ARCHITECTURE.md) | How reads and writes flow, layout, which buttons show when |
+| [Deployment](docs/DEPLOYMENT.md)     | Vercel, environment variables, checks and common problems  |
+| [Decisions](docs/adr/README.md)      | Architecture decision records                              |
+| [Roadmap](ROADMAP.md)                | What comes next                                            |
 
 ## License
 
