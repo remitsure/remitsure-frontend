@@ -10,6 +10,8 @@ export const config = {
     process.env.NEXT_PUBLIC_DEFAULT_TOKEN ??
     "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   tokenSymbol: process.env.NEXT_PUBLIC_DEFAULT_TOKEN_SYMBOL ?? "XLM",
+  // Public URL of this app, used for link previews, robots.txt and the sitemap.
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "https://remitsure-frontend.vercel.app",
 };
 
 export const networkPassphrase = config.network === "mainnet" ? Networks.PUBLIC : Networks.TESTNET;
