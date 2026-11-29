@@ -50,6 +50,16 @@ export function Footer() {
                 </a>
               </li>
             ))}
+            <li>
+              <a
+                href="https://github.com/search?q=org%3Aremitsure+label%3A%22good+first+issue%22+state%3Aopen&type=issues"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-ink"
+              >
+                Contribute: good first issues
+              </a>
+            </li>
           </ul>
         </div>
       </div>
