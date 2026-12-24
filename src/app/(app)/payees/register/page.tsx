@@ -10,7 +10,7 @@ import { remitsure } from "@/lib/contract";
 import { categoryLabels } from "@/lib/format";
 
 export default function RegisterPayee() {
-  const { address, connect } = useWallet();
+  const { address, walletName, connect } = useWallet();
   const [name, setName] = useState("");
   const [category, setCategory] = useState<PayeeCategory>("SCHOOL");
   const [busy, setBusy] = useState(false);
@@ -89,7 +89,11 @@ export default function RegisterPayee() {
           disabled={busy}
           className="w-full rounded-full bg-ink py-3 font-medium text-white disabled:opacity-60"
         >
-          {!address ? "Connect wallet to continue" : busy ? "Confirm in Freighter..." : "Register"}
+          {!address
+            ? "Connect wallet to continue"
+            : busy
+              ? `Confirm in ${walletName}...`
+              : "Register"}
         </button>
       </form>
     </div>

@@ -27,7 +27,18 @@ Pick a school, landlord or hospital from the payee directory, lock the payment w
 
 ## Stack
 
-Next.js 16 (App Router), React 19, Tailwind CSS 4, `@stellar/stellar-sdk`, `@stellar/freighter-api`, Vitest.
+Next.js 16 (App Router), React 19, Tailwind CSS 4, `@stellar/stellar-sdk`, `@creit.tech/stellar-wallets-kit`, Vitest.
+
+## Supported wallets
+
+Pick a wallet in the header; your choice is remembered across visits.
+
+| Wallet                             | Platform                       | Notes                               |
+| ---------------------------------- | ------------------------------ | ----------------------------------- |
+| [Freighter](https://freighter.app) | Desktop browser extension      | Default Stellar wallet              |
+| [xBull](https://xbull.app)         | Mobile PWA & browser extension | Works on mobile and desktop         |
+| [Albedo](https://albedo.link)      | Web signer (mobile & desktop)  | No browser extension install needed |
+| [LOBSTR](https://lobstr.co)        | Browser signer extension       | Pairs with the LOBSTR mobile wallet |
 
 ## Quick start
 
@@ -46,7 +57,7 @@ npm run dev
 
 ## Try the full flow on testnet
 
-You need two Freighter accounts on Testnet, both funded with friendbot.
+You need two Stellar wallet accounts (Freighter, xBull, Albedo or LOBSTR) on Testnet, both funded with friendbot.
 
 1. **Account A** opens `/payees/register` and registers as a school.
 2. **Account B** opens `/send`, picks that school, and sends with the "10 minutes (demo)" deadline.

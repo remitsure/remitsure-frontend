@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { shortAddress } from "@/lib/format";
+import type { WalletId } from "@/lib/wallet";
 import { useWallet } from "./WalletProvider";
 
 const links = [
@@ -11,17 +12,27 @@ const links = [
 ] as const;
 
 export function Header() {
-  const { address, connecting, error, connect, disconnect } = useWallet();
+  const {
+    address,
+    walletId,
+    walletName,
+    wallets,
+    connecting,
+    error,
+    selectWallet,
+    connect,
+    disconnect,
+  } = useWallet();
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-card/80 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2 text-lg font-semibold">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.svg" alt="" width={32} height={32} className="h-8 w-8" />
           RemitSure
         </Link>
-        <nav className="flex items-center gap-4">
+        <nav className="flex items-center gap-2 sm:gap-4">
           {links.map(([href, label]) => (
             <Link
               key={href}
@@ -31,11 +42,24 @@ export function Header() {
               {label}
             </Link>
           ))}
+          <select
+            aria-label="Choose Stellar wallet"
+            value={walletId}
+            disabled={connecting}
+            onChange={(e) => selectWallet(e.target.value as WalletId)}
+            className="rounded-full border border-line bg-card px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-paper disabled:opacity-60"
+          >
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
           {address ? (
             <button
               onClick={disconnect}
               className="rounded-full border border-line px-4 py-1.5 font-mono text-sm hover:bg-paper"
-              title="Disconnect"
+              title={`Disconnect ${walletName}`}
             >
               {shortAddress(address)}
             </button>

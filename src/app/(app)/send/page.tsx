@@ -21,7 +21,7 @@ const deadlines = [
 
 export default function Send() {
   const router = useRouter();
-  const { address, connect } = useWallet();
+  const { address, walletName, connect } = useWallet();
   const [payees, setPayees] = useState<Payee[] | null>(null);
   const [payee, setPayee] = useState("");
   const [amount, setAmount] = useState("");
@@ -173,7 +173,7 @@ export default function Send() {
           {!address
             ? "Connect wallet to continue"
             : busy
-              ? "Confirm in Freighter..."
+              ? `Confirm in ${walletName}...`
               : "Lock and send"}
         </button>
       </form>

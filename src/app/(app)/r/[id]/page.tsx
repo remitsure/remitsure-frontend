@@ -22,7 +22,7 @@ const labels: Record<Action, string> = {
 export default function Receipt() {
   const { id: rawId } = useParams<{ id: string }>();
   const id = Number(rawId);
-  const { address, connect } = useWallet();
+  const { address, walletName, connect } = useWallet();
   const [r, setR] = useState<RemittanceDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [txError, setTxError] = useState<unknown>(null);
@@ -243,7 +243,7 @@ export default function Receipt() {
                 : "rounded-full bg-ink px-5 py-2 text-white disabled:opacity-60"
             }
           >
-            {busy === a ? "Confirm in Freighter..." : labels[a]}
+            {busy === a ? `Confirm in ${walletName}...` : labels[a]}
           </button>
         ))}
         <button onClick={share} className="rounded-full border border-line bg-card px-5 py-2">
