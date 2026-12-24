@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { CategoryTag, StatusBadge, VerifiedBadge } from "@/components/Badges";
+import { useI18n } from "@/components/I18nProvider";
 import { Notice } from "@/components/Notice";
 import { TxError } from "@/components/TxError";
 import { useWallet } from "@/components/WalletProvider";
@@ -10,27 +11,28 @@ import { api, NotFoundError, type RemittanceDetail } from "@/lib/api";
 import { config, explorerAccount, explorerTx } from "@/lib/config";
 import { remitsure } from "@/lib/contract";
 import { formatDate, fromUnits, relativeTime, shortAddress } from "@/lib/format";
+import type { MessageKey } from "@/lib/i18n";
 
 type Action = "claim" | "reject" | "refund";
 
-const labels: Record<Action, string> = {
-  claim: "Claim payment",
-  reject: "Reject and refund sender",
-  refund: "Take my money back",
+const actionKeys: Record<Action, MessageKey> = {
+  claim: "receipt.actionClaim",
+  reject: "receipt.actionReject",
+  refund: "receipt.actionRefund",
 };
 
 export default function Receipt() {
+  const { locale, t } = useI18n();
   const { id: rawId } = useParams<{ id: string }>();
   const id = Number(rawId);
   const { address, connect } = useWallet();
   const [r, setR] = useState<RemittanceDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<"notFound" | "api" | null>(null);
   const [txError, setTxError] = useState<unknown>(null);
   const [busy, setBusy] = useState<Action | null>(null);
   const [lastTx, setLastTx] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
-  // Ticks with the refresh so the expired check and countdown stay current.
   const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(
@@ -39,30 +41,22 @@ export default function Receipt() {
         .remittance(id)
         .then((data) => {
           setR(data);
-          setError(null);
+          setErrorKind(null);
         })
-        .catch((e) =>
-          setError(
-            e instanceof NotFoundError
-              ? "Receipt not found yet. If you just sent it, it will appear in a few seconds."
-              : "Could not reach the RemitSure API. It may be waking up.",
-          ),
-        ),
+        .catch((e) => setErrorKind(e instanceof NotFoundError ? "notFound" : "api")),
     [id],
   );
 
-  // CLAIMED/REJECTED/REFUNDED can never change again, so stop polling
-  // (and stop the countdown tick) once a final status is shown.
   const settled = r !== null && r.status !== "PENDING";
 
   useEffect(() => {
     if (settled) return;
     load();
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       setNow(Date.now());
       load();
     }, 8_000);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [load, settled]);
 
   async function run(action: Action) {
@@ -88,7 +82,6 @@ export default function Receipt() {
         await navigator.share({ url });
         return;
       } catch (err) {
-        // Cancelled share sheets are fine; other failures fall through.
         if (err instanceof DOMException && err.name === "AbortError") return;
       }
     }
@@ -105,7 +98,15 @@ export default function Receipt() {
     setShareUrl(url);
   }
 
-  if (!r) return <Notice tone={error ? "error" : "info"}>{error ?? "Loading receipt..."}</Notice>;
+  const errorText =
+    errorKind === "notFound"
+      ? t("receipt.notFoundError")
+      : errorKind === "api"
+        ? t("receipt.apiError")
+        : null;
+
+  if (!r)
+    return <Notice tone={errorText ? "error" : "info"}>{errorText ?? t("receipt.loading")}</Notice>;
 
   const expired = new Date(r.expiresAt).getTime() <= now;
   const pending = r.status === "PENDING";
@@ -120,17 +121,21 @@ export default function Receipt() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="rounded-3xl border border-line bg-card p-6 sm:p-8">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-muted">Receipt #{r.id}</span>
+          <span className="text-sm text-muted">{t("receipt.receiptNumber", { id: r.id })}</span>
           <StatusBadge status={r.status} />
         </div>
         <p className="mt-4 text-4xl font-semibold">
           {fromUnits(r.amount)} <span className="text-2xl text-muted">{config.tokenSymbol}</span>
         </p>
-        <p className="mt-1 text-lg">for {r.reference || "no reference given"}</p>
+        <p className="mt-1 text-lg">
+          {t("receipt.forReference", {
+            reference: r.reference || t("receipt.noReferenceGiven"),
+          })}
+        </p>
 
         <dl className="mt-6 grid gap-4 border-t border-line pt-6 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-muted">Paid to</dt>
+            <dt className="text-muted">{t("receipt.paidTo")}</dt>
             <dd className="mt-1 font-medium">{payeeName}</dd>
             {r.payeeProfile && (
               <dd className="mt-1 flex items-center gap-2">
@@ -140,7 +145,7 @@ export default function Receipt() {
             )}
           </div>
           <div>
-            <dt className="text-muted">Sent by</dt>
+            <dt className="text-muted">{t("receipt.sentBy")}</dt>
             <dd className="mt-1">
               <a
                 href={explorerAccount(r.sender)}
@@ -153,16 +158,18 @@ export default function Receipt() {
             </dd>
           </div>
           <div>
-            <dt className="text-muted">Sent</dt>
-            <dd className="mt-1">{formatDate(r.sentAt)}</dd>
+            <dt className="text-muted">{t("receipt.sent")}</dt>
+            <dd className="mt-1">{formatDate(r.sentAt, locale)}</dd>
           </div>
           <div>
-            <dt className="text-muted">{pending ? "Claim deadline" : "Settled"}</dt>
+            <dt className="text-muted">
+              {pending ? t("receipt.claimDeadline") : t("receipt.settled")}
+            </dt>
             <dd className="mt-1">
               {pending
-                ? `${formatDate(r.expiresAt)} (${relativeTime(r.expiresAt, now)})`
+                ? `${formatDate(r.expiresAt, locale)} (${relativeTime(r.expiresAt, now, locale)})`
                 : r.settledAt
-                  ? formatDate(r.settledAt)
+                  ? formatDate(r.settledAt, locale)
                   : ""}
             </dd>
           </div>
@@ -170,66 +177,56 @@ export default function Receipt() {
 
         <ol className="mt-6 space-y-2 border-t border-line pt-6 text-sm">
           <li>
-            Locked in contract.{" "}
+            {t("receipt.lockedInContract")}{" "}
             <a
               href={explorerTx(r.sentTx)}
               target="_blank"
               rel="noreferrer"
               className="text-brand-dark underline"
             >
-              View transaction
+              {t("receipt.viewTransaction")}
             </a>
           </li>
           {r.settledTx && (
             <li>
-              {r.status === "CLAIMED" && `Claimed by ${payeeName}.`}
-              {r.status === "REJECTED" && `Rejected by ${payeeName}, sender refunded.`}
-              {r.status === "REFUNDED" && "Not claimed in time, refunded to sender."}{" "}
+              {r.status === "CLAIMED" && t("receipt.claimedBy", { name: payeeName })}
+              {r.status === "REJECTED" && t("receipt.rejectedBy", { name: payeeName })}
+              {r.status === "REFUNDED" && t("receipt.refundedTimeout")}{" "}
               <a
                 href={explorerTx(r.settledTx)}
                 target="_blank"
                 rel="noreferrer"
                 className="text-brand-dark underline"
               >
-                View transaction
+                {t("receipt.viewTransaction")}
               </a>
             </li>
           )}
         </ol>
       </div>
 
-      {error && <Notice tone="error">{error}</Notice>}
+      {errorText && <Notice tone="error">{errorText}</Notice>}
       {txError !== null && <TxError error={txError} onClear={() => setTxError(null)} />}
       {lastTx && (
         <Notice tone="success">
-          Transaction confirmed.{" "}
+          {t("receipt.txConfirmed")}{" "}
           <a href={explorerTx(lastTx)} target="_blank" rel="noreferrer" className="underline">
-            View on Stellar Expert
+            {t("receipt.viewOnStellarExpert")}
           </a>
         </Notice>
       )}
       {pending && address === r.sender && !expired && (
-        <Notice>
-          You are the sender. Waiting for {payeeName} to claim. If they have not claimed by the
-          deadline, you can take the money back here.
-        </Notice>
+        <Notice>{t("receipt.senderNotice", { name: payeeName })}</Notice>
       )}
-      {pending && address === r.payee && (
-        <Notice>
-          You are the payee. Claim to receive the money, or reject it to send it back to the sender.
-        </Notice>
-      )}
+      {pending && address === r.payee && <Notice>{t("receipt.payeeNotice")}</Notice>}
       {pending && address && address !== r.sender && address !== r.payee && (
-        <Notice>
-          Only the wallet of {payeeName} can claim this payment, and only the sender can take it
-          back after the deadline. Your connected wallet is neither.
-        </Notice>
+        <Notice>{t("receipt.neitherNotice", { name: payeeName })}</Notice>
       )}
 
       <div className="flex flex-wrap gap-3">
         {!address && pending && (
           <button onClick={connect} className="rounded-full bg-ink px-5 py-2 text-white">
-            Connect wallet to act on this
+            {t("receipt.connectToAct")}
           </button>
         )}
         {actions.map((a) => (
@@ -243,11 +240,11 @@ export default function Receipt() {
                 : "rounded-full bg-ink px-5 py-2 text-white disabled:opacity-60"
             }
           >
-            {busy === a ? "Confirm in Freighter..." : labels[a]}
+            {busy === a ? t("receipt.confirmInFreighter") : t(actionKeys[a])}
           </button>
         ))}
         <button onClick={share} className="rounded-full border border-line bg-card px-5 py-2">
-          {copied ? "Link copied" : "Copy receipt link"}
+          {copied ? t("receipt.linkCopied") : t("receipt.copyReceiptLink")}
         </button>
       </div>
 
@@ -257,7 +254,7 @@ export default function Receipt() {
           value={shareUrl}
           onFocus={(e) => e.target.select()}
           className="w-full rounded-full border border-line bg-card px-5 py-2 font-mono text-xs"
-          aria-label="Receipt link"
+          aria-label={t("receipt.receiptLinkAria")}
         />
       )}
     </div>

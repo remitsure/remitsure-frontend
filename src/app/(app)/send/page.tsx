@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CategoryTag, VerifiedBadge } from "@/components/Badges";
+import { useI18n } from "@/components/I18nProvider";
 import { Notice } from "@/components/Notice";
 import { TxError } from "@/components/TxError";
 import { useWallet } from "@/components/WalletProvider";
@@ -10,16 +11,18 @@ import { api, type Payee } from "@/lib/api";
 import { config } from "@/lib/config";
 import { remitsure } from "@/lib/contract";
 import { shortAddress, toUnits } from "@/lib/format";
+import type { MessageKey } from "@/lib/i18n";
 
-const deadlines = [
-  { label: "10 minutes (demo)", secs: 600 },
-  { label: "7 days", secs: 7 * 86_400 },
-  { label: "14 days", secs: 14 * 86_400 },
-  { label: "30 days", secs: 30 * 86_400 },
-  { label: "90 days", secs: 90 * 86_400 },
+const deadlines: readonly { key: MessageKey; secs: number }[] = [
+  { key: "send.deadline10m", secs: 600 },
+  { key: "send.deadline7d", secs: 7 * 86_400 },
+  { key: "send.deadline14d", secs: 14 * 86_400 },
+  { key: "send.deadline30d", secs: 30 * 86_400 },
+  { key: "send.deadline90d", secs: 90 * 86_400 },
 ];
 
 export default function Send() {
+  const { t } = useI18n();
   const router = useRouter();
   const { address, connect } = useWallet();
   const [payees, setPayees] = useState<Payee[] | null>(null);
@@ -28,6 +31,7 @@ export default function Send() {
   const [reference, setReference] = useState("");
   const [deadline, setDeadline] = useState(30 * 86_400);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [txError, setTxError] = useState<unknown>(null);
 
@@ -41,7 +45,7 @@ export default function Send() {
       })
       .catch(() => {
         setPayees([]);
-        setError("Could not load payees. The API may be waking up, refresh in a minute.");
+        setLoadFailed(true);
       });
   }, []);
 
@@ -55,7 +59,7 @@ export default function Send() {
     try {
       units = toUnits(amount);
     } catch (err) {
-      return setError(err instanceof Error ? err.message : "Invalid amount");
+      return setError(err instanceof Error ? err.message : t("send.invalidAmount"));
     }
     setBusy(true);
     setTxError(null);
@@ -75,15 +79,12 @@ export default function Send() {
 
   return (
     <div className="mx-auto max-w-lg">
-      <h1 className="text-3xl font-semibold">Send a payment</h1>
-      <p className="mt-2 text-muted">
-        The money is locked for the payee you choose. Only they can claim it before the deadline.
-        After that, you can take it back.
-      </p>
+      <h1 className="text-3xl font-semibold">{t("send.title")}</h1>
+      <p className="mt-2 text-muted">{t("send.subtitle")}</p>
 
       <form onSubmit={submit} className="mt-8 space-y-6 rounded-2xl border border-line bg-card p-6">
         <label className="block">
-          <span className="text-sm font-medium">Pay to</span>
+          <span className="text-sm font-medium">{t("send.payTo")}</span>
           <select
             value={payee}
             onChange={(e) => setPayee(e.target.value)}
@@ -92,14 +93,14 @@ export default function Send() {
           >
             <option value="" disabled>
               {payees === null
-                ? "Loading payees..."
+                ? t("send.loadingPayees")
                 : payees.length === 0
-                  ? "No payees registered yet"
-                  : "Choose a payee"}
+                  ? t("send.noPayees")
+                  : t("send.choosePayee")}
             </option>
             {payees?.map((p) => (
               <option key={p.address} value={p.address}>
-                {p.name} {p.verified ? "(verified)" : ""}
+                {p.name} {p.verified ? t("send.verifiedSuffix") : ""}
               </option>
             ))}
           </select>
@@ -114,41 +115,37 @@ export default function Send() {
             <VerifiedBadge verified={selected.verified} />
           </div>
         )}
-        {selected && !selected.verified && (
-          <Notice>
-            This payee has not been verified yet. Make sure you know who they are before sending.
-          </Notice>
-        )}
+        {selected && !selected.verified && <Notice>{t("send.unverifiedNotice")}</Notice>}
 
         <label className="block">
-          <span className="text-sm font-medium">Amount ({config.tokenSymbol})</span>
+          <span className="text-sm font-medium">
+            {t("send.amountLabel", { symbol: config.tokenSymbol })}
+          </span>
           <input
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
-            placeholder="250"
+            placeholder={t("send.amountPlaceholder")}
             className="mt-1 w-full rounded-lg border border-line px-3 py-2"
             required
           />
         </label>
 
         <label className="block">
-          <span className="text-sm font-medium">What is it for?</span>
+          <span className="text-sm font-medium">{t("send.referenceLabel")}</span>
           <input
             value={reference}
             onChange={(e) => setReference(e.target.value)}
             maxLength={96}
-            placeholder="Term 1 fees, Ada Obi, JSS2"
+            placeholder={t("send.referencePlaceholder")}
             className="mt-1 w-full rounded-lg border border-line px-3 py-2"
             required
           />
-          <span className="mt-1 block text-xs text-muted">
-            The payee sees this, so include names, class or invoice numbers.
-          </span>
+          <span className="mt-1 block text-xs text-muted">{t("send.referenceHint")}</span>
         </label>
 
         <label className="block">
-          <span className="text-sm font-medium">Payee must claim within</span>
+          <span className="text-sm font-medium">{t("send.deadlineLabel")}</span>
           <select
             value={deadline}
             onChange={(e) => setDeadline(Number(e.target.value))}
@@ -156,12 +153,13 @@ export default function Send() {
           >
             {deadlines.map((d) => (
               <option key={d.secs} value={d.secs}>
-                {d.label}
+                {t(d.key)}
               </option>
             ))}
           </select>
         </label>
 
+        {loadFailed && !error && <Notice tone="error">{t("send.loadError")}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         {txError !== null && <TxError error={txError} onClear={() => setTxError(null)} />}
 
@@ -171,10 +169,10 @@ export default function Send() {
           className="w-full rounded-full bg-ink py-3 font-medium text-white disabled:opacity-60"
         >
           {!address
-            ? "Connect wallet to continue"
+            ? t("send.connectToContinue")
             : busy
-              ? "Confirm in Freighter..."
-              : "Lock and send"}
+              ? t("send.confirmInFreighter")
+              : t("send.lockAndSend")}
         </button>
       </form>
     </div>

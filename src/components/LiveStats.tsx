@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { api, type Stats } from "@/lib/api";
+import { useI18n } from "./I18nProvider";
 
 /** Live numbers from the indexer. Renders nothing if the API is unreachable. */
 export function LiveStats() {
+  const { t } = useI18n();
   const [stats, setStats] = useState<Stats | null>(null);
 
   useEffect(() => {
@@ -17,10 +19,10 @@ export function LiveStats() {
   if (!stats) return null;
 
   const items = [
-    ["Payments locked", stats.remittances],
-    ["Paid to payees", stats.claimed],
-    ["Waiting to be claimed", stats.pending],
-    ["Payees in directory", stats.payees],
+    [t("liveStats.locked"), stats.remittances],
+    [t("liveStats.claimed"), stats.claimed],
+    [t("liveStats.pending"), stats.pending],
+    [t("liveStats.payees"), stats.payees],
   ] as const;
 
   return (
@@ -30,7 +32,7 @@ export function LiveStats() {
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
         </span>
-        Live from the Stellar testnet contract
+        {t("liveStats.header")}
       </div>
       <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
         {items.map(([label, value]) => (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { I18nProvider } from "@/components/I18nProvider";
 import { WalletProvider } from "@/components/WalletProvider";
 import { config } from "@/lib/config";
 import "./globals.css";
@@ -24,11 +25,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={inter.variable}>
       <body className="flex min-h-screen flex-col overflow-x-hidden font-sans antialiased">
-        <WalletProvider>
-          <Header />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 sm:px-6">{children}</main>
-          <Footer />
-        </WalletProvider>
+        <I18nProvider>
+          <WalletProvider>
+            <Header />
+            <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 sm:px-6">{children}</main>
+            <Footer />
+          </WalletProvider>
+        </I18nProvider>
       </body>
     </html>
   );

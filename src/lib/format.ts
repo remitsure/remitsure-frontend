@@ -24,12 +24,12 @@ export function shortAddress(addr: string, chars = 4): string {
   return `${addr.slice(0, chars)}...${addr.slice(-chars)}`;
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+export function formatDate(iso: string, locale?: string): string {
+  return new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 }
 
 /** "in 3 days", "2 hours ago" */
-export function relativeTime(iso: string, now = Date.now()): string {
+export function relativeTime(iso: string, now = Date.now(), locale = "en"): string {
   const diff = new Date(iso).getTime() - now;
   const abs = Math.abs(diff);
   const units: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -37,7 +37,7 @@ export function relativeTime(iso: string, now = Date.now()): string {
     ["hour", 3_600_000],
     ["minute", 60_000],
   ];
-  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   for (const [unit, ms] of units) {
     if (abs >= ms || unit === "minute") return rtf.format(Math.round(diff / ms), unit);
   }

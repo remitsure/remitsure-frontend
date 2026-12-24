@@ -28,3 +28,11 @@ npm run check   # typecheck, lint, format, tests (same as CI)
 - Keep contract calls in `src/lib/contract.ts` and API calls in `src/lib/api.ts`.
 - Mobile first. Check your change at 375px wide.
 - Keep PRs to one issue and reference it with `Closes #123`.
+
+## Adding a language
+
+All user-facing text lives in `src/messages/<locale>.json` (with `src/messages/en.json` as the default reference catalog).
+
+1. Copy `src/messages/en.json` to `src/messages/<locale>.json` (for example `src/messages/pt.json`) and translate every value while keeping `{placeholder}` tokens intact.
+2. Register the new locale code, short button label, display name, and message import in `src/lib/i18n.ts` (`locales`, `localeLabels`, `localeNames`, `catalog`).
+3. Run `npm run check` — TypeScript verifies that the new message file matches the exact key shape of `en.json`, and Vitest checks placeholder parity across all locales.

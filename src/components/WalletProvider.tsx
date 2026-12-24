@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { connect as connectWallet, currentAddress } from "@/lib/wallet";
+import { useI18n } from "./I18nProvider";
 
 interface WalletState {
   address: string | null;
@@ -14,6 +15,7 @@ interface WalletState {
 const WalletContext = createContext<WalletState | null>(null);
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const [address, setAddress] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,11 +33,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     try {
       setAddress(await connectWallet());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not connect wallet");
+      setError(e instanceof Error ? e.message : t("nav.walletError"));
     } finally {
       setConnecting(false);
     }
-  }, []);
+  }, [t]);
 
   const disconnect = useCallback(() => setAddress(null), []);
 

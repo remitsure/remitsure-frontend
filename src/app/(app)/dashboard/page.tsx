@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { VerifiedBadge } from "@/components/Badges";
+import { useI18n } from "@/components/I18nProvider";
 import { Notice } from "@/components/Notice";
 import { RemittanceRow } from "@/components/RemittanceRow";
 import { useWallet } from "@/components/WalletProvider";
@@ -18,9 +19,10 @@ interface Data {
 }
 
 export default function Dashboard() {
+  const { t } = useI18n();
   const { address, connect } = useWallet();
   const [data, setData] = useState<Data | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     if (!address) return;
@@ -33,20 +35,18 @@ export default function Dashboard() {
       .then(([sent, received, profile, payees]) => {
         const names = Object.fromEntries(payees.map((p) => [p.address, p.name]));
         setData({ address, sent, received, profile, names });
-        setError(null);
+        setError(false);
       })
-      .catch(() => setError("Could not reach the RemitSure API. It may be waking up."));
+      .catch(() => setError(true));
   }, [address]);
 
   if (!address) {
     return (
       <div className="mx-auto max-w-lg space-y-4 text-center">
-        <h1 className="text-3xl font-semibold">Your dashboard</h1>
-        <p className="text-muted">
-          Connect your wallet to see what you have sent and what is waiting for you.
-        </p>
+        <h1 className="text-3xl font-semibold">{t("dashboard.title")}</h1>
+        <p className="text-muted">{t("dashboard.connectSubtitle")}</p>
         <button onClick={connect} className="rounded-full bg-ink px-6 py-3 text-white">
-          Connect wallet
+          {t("dashboard.connectWallet")}
         </button>
       </div>
     );
@@ -59,41 +59,48 @@ export default function Dashboard() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold">Your dashboard</h1>
+          <h1 className="text-3xl font-semibold">{t("dashboard.title")}</h1>
           <p className="font-mono text-sm text-muted">{shortAddress(address, 6)}</p>
         </div>
         {current?.profile ? (
           <span className="flex items-center gap-2 rounded-full border border-line bg-card px-4 py-1.5 text-sm">
-            Payee: {current.profile.name} <VerifiedBadge verified={current.profile.verified} />
+            {t("dashboard.payeeBadge", { name: current.profile.name })}{" "}
+            <VerifiedBadge verified={current.profile.verified} />
           </span>
         ) : (
           <Link href="/payees/register" className="text-sm text-brand-dark underline">
-            Receive payments? Register as a payee
+            {t("dashboard.registerPrompt")}
           </Link>
         )}
       </div>
 
-      {error && <Notice tone="error">{error}</Notice>}
-      {!error && !current && <Notice>Loading...</Notice>}
+      {error && <Notice tone="error">{t("dashboard.apiError")}</Notice>}
+      {!error && !current && <Notice>{t("dashboard.loading")}</Notice>}
 
       {current && (current.profile || current.received.length > 0) && (
         <Section
-          title={`Payments to you${waiting.length ? ` (${waiting.length} waiting to claim)` : ""}`}
-          empty="Nothing sent to you yet."
+          title={
+            waiting.length
+              ? t("dashboard.paymentsToYouWaiting", { count: waiting.length })
+              : t("dashboard.paymentsToYou")
+          }
+          empty={t("dashboard.nothingToYou")}
           items={current.received}
-          counterparty={(r) => `from ${shortAddress(r.sender)}`}
+          counterparty={(r) => t("dashboard.fromSender", { sender: shortAddress(r.sender) })}
         />
       )}
 
       {current && (
         <Section
-          title="Payments you sent"
-          empty="You have not sent anything yet."
+          title={t("dashboard.paymentsYouSent")}
+          empty={t("dashboard.nothingSent")}
           items={current.sent}
-          counterparty={(r) => `to ${current.names[r.payee] ?? shortAddress(r.payee)}`}
+          counterparty={(r) =>
+            t("dashboard.toPayee", { payee: current.names[r.payee] ?? shortAddress(r.payee) })
+          }
           action={
             <Link href="/send" className="text-sm text-brand-dark underline">
-              Send a payment
+              {t("dashboard.sendPayment")}
             </Link>
           }
         />
